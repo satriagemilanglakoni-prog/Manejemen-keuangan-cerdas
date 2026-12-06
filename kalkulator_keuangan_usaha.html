@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Keuangan Usaha</title>
+<style>
+:root{--bg:#f4f5fb;--card:#fff;--ink:#20243a;--muted:#737990;--purple:#6546c7;--purple2:#8068df;--line:#e7e8f0;--green:#16845b;--red:#c34254}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#4d359f,#8068df);color:white;padding:28px 20px}
+.wrap{max-width:1100px;margin:auto}h1{margin:0 0 8px;font-size:clamp(24px,4vw,34px)}header p{margin:0;color:#eee8ff}
+main{max-width:1100px;margin:24px auto;padding:0 16px 36px;display:grid;grid-template-columns:1.05fr .95fr;gap:20px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 8px 24px #25204a0a}
+h2{font-size:19px;margin:0 0 18px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{display:block;font-size:13px;font-weight:700;color:#555b70;margin-bottom:7px}
+input{width:100%;padding:12px;border:1px solid #d9dbea;border-radius:9px;font-size:15px;outline:none}
+input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #8068df20}
+.field.full{grid-column:1/-1}.hint{font-size:12px;color:var(--muted);margin-top:5px}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.metric{padding:15px;border-radius:12px;background:#f7f6fc;border:1px solid #eeebf8}
+.metric.primary{background:#f0ecff;border-color:#ddd4ff}.metric.net{background:#eaf7f1;border-color:#ccebdc}
+.metric small{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}.metric strong{font-size:clamp(17px,2.4vw,22px);overflow-wrap:anywhere}
+.metric.net strong{color:var(--green)}.metric.negative strong{color:var(--red)}
+.breakdown{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.line{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #f0f0f5;font-size:14px}.line span:first-child{color:var(--muted)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+button{border:0;border-radius:9px;padding:11px 15px;font-weight:700;cursor:pointer;font-size:14px}
+.primary-btn{background:var(--purple);color:white}.secondary{background:#efedf8;color:#51418a}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:15px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 24px}
+@media(max-width:760px){main{grid-template-columns:1fr}.fields{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.fields,.results{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Kalkulator Keuangan Usaha</h1><p>Hitung omzet, HPP, laba kotor, laba operasional, dan laba bersih secara otomatis.</p></div></header>
+<main>
+<section class="panel">
+<h2>Input Data Penjualan</h2>
+<div class="fields">
+<div class="field"><label for="qty">Jumlah produk terjual</label><input id="qty" type="number" min="0" step="1" value="100"></div>
+<div class="field"><label for="price">Harga jual per produk (Rp)</label><input id="price" type="number" min="0" step="100" value="15000"></div>
+<div class="field"><label for="hpp">HPP per produk (Rp)</label><input id="hpp" type="number" min="0" step="100" value="8000"></div>
+<div class="field"><label for="opex">Biaya operasional (Rp)</label><input id="opex" type="number" min="0" step="1000" value="200000"></div>
+<div class="field"><label for="otherIncome">Pendapatan lain-lain (Rp)</label><input id="otherIncome" type="number" min="0" step="1000" value="0"></div>
+<div class="field"><label for="otherExpense">Biaya lain-lain (Rp)</label><input id="otherExpense" type="number" min="0" step="1000" value="0"></div>
+<div class="field full"><label for="tax">Pajak (%)</label><input id="tax" type="number" min="0" max="100" step="0.1" value="0"><div class="hint">Pajak dihitung dari laba sebelum pajak jika nilainya positif.</div></div>
+</div>
+<div class="actions"><button class="primary-btn" onclick="calculate()">Hitung ulang</button><button class="secondary" onclick="resetForm()">Reset contoh</button></div>
+</section>
+<section class="panel">
+<h2>Hasil Perhitungan</h2>
+<div class="results">
+<div class="metric primary"><small>Omzet / Penjualan</small><strong id="omzet">Rp0</strong></div>
+<div class="metric"><small>Total HPP</small><strong id="totalHpp">Rp0</strong></div>
+<div class="metric"><small>Laba Kotor</small><strong id="gross">Rp0</strong></div>
+<div class="metric"><small>Laba Operasional</small><strong id="operating">Rp0</strong></div>
+<div class="metric"><small>Laba Sebelum Pajak</small><strong id="pretax">Rp0</strong></div>
+<div class="metric net" id="netCard"><small>Laba Bersih</small><strong id="net">Rp0</strong></div>
+</div>
+<div class="breakdown">
+<div class="line"><span>Pendapatan lain-lain</span><b id="incomeOut">Rp0</b></div>
+<div class="line"><span>Biaya lain-lain</span><b id="expenseOut">Rp0</b></div>
+<div class="line"><span>Estimasi pajak</span><b id="taxOut">Rp0</b></div>
+</div>
+<p class="note">Catatan: Perhitungan ini merupakan kalkulasi sederhana untuk membantu pencatatan usaha. Pastikan komponen HPP, biaya operasional, dan pajak disesuaikan dengan kondisi serta ketentuan yang berlaku.</p>
+<div class="actions"><button class="secondary" onclick="window.print()">Cetak / Simpan PDF</button></div>
+</section>
+</main>
+<footer>Kalkulator Keuangan Usaha • Berjalan langsung di browser, tanpa instalasi dan tanpa koneksi internet.</footer>
+<script>
+const ids=['qty','price','hpp','opex','otherIncome','otherExpense','tax'];
+const val=id=>Math.max(0,Number(document.getElementById(id).value)||0);
+const rupiah=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
+function set(id,n){document.getElementById(id).textContent=rupiah(n)}
+function calculate(){
+ const omzet=val('qty')*val('price'), totalHpp=val('qty')*val('hpp');
+ const gross=omzet-totalHpp, operating=gross-val('opex');
+ const pretax=operating+val('otherIncome')-val('otherExpense');
+ const tax=Math.max(0,pretax)*Math.min(100,val('tax'))/100, net=pretax-tax;
+ set('omzet',omzet);set('totalHpp',totalHpp);set('gross',gross);set('operating',operating);
+ set('pretax',pretax);set('net',net);set('incomeOut',val('otherIncome'));set('expenseOut',val('otherExpense'));set('taxOut',tax);
+ document.getElementById('netCard').classList.toggle('negative',net<0);
+}
+function resetForm(){const defaults={qty:100,price:15000,hpp:8000,opex:200000,otherIncome:0,otherExpense:0,tax:0};for(const [k,v] of Object.entries(defaults))document.getElementById(k).value=v;calculate()}
+ids.forEach(id=>document.getElementById(id).addEventListener('input',calculate));
+calculate();
+</script>
+</body></html>
